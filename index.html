@@ -31,6 +31,7 @@
   #hint span{position:absolute;left:-130px;top:40px;width:260px;text-align:center;
     font-size:18px;font-weight:700;color:#ffe9a8;text-shadow:0 2px 10px rgba(0,0,0,.9);
     animation:hint 1.4s ease-in-out infinite}
+  #hint.above span{top:-64px}
   @keyframes hint{50%{transform:translateY(4px)}}
 
   #message{top:7%;z-index:20}
@@ -646,10 +647,12 @@
     const ring=$("ring"),hint=$("hint");
     if(state==="intro"){
       ring.classList.add("on");hint.classList.add("on");
+      hint.classList.remove("above");
       place(ring,star.x,star.y);place(hint,star.x,star.y);
     }else if(state==="gift"){
       ring.classList.remove("on");hint.classList.add("on");
-      place(hint,gifts[0].x,gifts[0].y);
+      hint.classList.add("above");
+      place(hint,gifts[0].x,gifts[0].y-gifts[0].h);
     }else{
       ring.classList.remove("on");hint.classList.remove("on");
     }
