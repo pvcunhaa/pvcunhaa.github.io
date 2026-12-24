@@ -51,6 +51,15 @@
   #message.on #thanks{pointer-events:auto}
   #thanks:active{transform:scale(.96)}
 
+  #tease{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;
+    pointer-events:none;opacity:0;transition:opacity .45s}
+  #tease.on{opacity:1}
+  #tease span{font:italic 800 min(10vw,54px)/1.15 Georgia,"Times New Roman",serif;color:#ffd66b;
+    text-align:center;padding:0 24px;text-wrap:balance;
+    text-shadow:0 0 30px rgba(255,160,30,.75),0 4px 14px rgba(0,0,0,.9);
+    transform:scale(.82);transition:transform .5s cubic-bezier(.2,.9,.3,1.3)}
+  #tease.on span{transform:scale(1)}
+
   #reveal{position:fixed;inset:0;z-index:60;background:rgba(3,6,16,.93);
     display:flex;align-items:center;justify-content:center;padding:18px;
     opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
@@ -61,6 +70,20 @@
   #close{position:absolute;top:14px;right:14px;width:46px;height:46px;border-radius:50%;
     border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px;cursor:pointer}
   #close:active{background:rgba(255,255,255,.28)}
+
+  /* ---- version picker ---- */
+  #picker{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;
+    background:rgba(3,6,16,.96);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+  #picker.on{opacity:1;visibility:visible}
+  #picker h1{margin:0;font:italic 700 min(11vw,56px) Georgia,"Times New Roman",serif;color:#ffe08a;
+    text-shadow:0 0 24px rgba(255,160,30,.6)}
+  #picker p{margin:0 0 8px;font-size:18px;color:#cfe0ff}
+  #picker .pick{display:block;width:min(320px,80vw);height:58px;border:0;border-radius:16px;
+    font:800 20px/1 -apple-system,BlinkMacSystemFont,Roboto,sans-serif;cursor:pointer;transition:transform .12s}
+  #picker .pick:active{transform:scale(.97)}
+  #pick-joke{background:linear-gradient(#ffe08a,#ffb62e);color:#3a1d00;box-shadow:0 4px 0 #c98a12}
+  #pick-family{background:linear-gradient(#9fe3ff,#5bb0ff);color:#0a2540;box-shadow:0 4px 0 #2f7bd0}
 
   #mute{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:40;
     width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.25);
@@ -75,6 +98,13 @@
 <body>
 <canvas id="c"></canvas>
 
+<div id="picker">
+  <h1>Feliz Natal 🎄</h1>
+  <p>Escolha uma versão</p>
+  <button class="pick" id="pick-joke" type="button">😜 Brincadeira</button>
+  <button class="pick" id="pick-family" type="button">👨‍👩‍👧‍👦 Família</button>
+</div>
+
 <p class="overlay" id="intro">Uma surpresa de Natal pra você 🎄</p>
 
 <div id="ring"><i></i></div>
@@ -85,6 +115,8 @@
   <p class="funny line d1">seu presente é dar o butico pra mim!</p>
   <button class="line d2" id="thanks" type="button">Agradecer</button>
 </div>
+
+<div id="tease"><span>brincadeira lindaaa!</span></div>
 
 <div id="reveal" aria-hidden="true">
   <button id="close" type="button" aria-label="Fechar">✕</button>
@@ -109,9 +141,11 @@
   const c=$("c"), ctx=c.getContext("2d");
   let W=0,H=0,DPR=1;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isMobile=!!(matchMedia("(pointer:coarse)").matches
+    || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
 
   function resize(){
-    DPR=Math.min(window.devicePixelRatio||1,2);
+    DPR=Math.min(window.devicePixelRatio||1, isMobile?1.5:2);
     W=innerWidth;H=innerHeight;
     c.width=Math.round(W*DPR);c.height=Math.round(H*DPR);
     c.style.width=W+"px";c.style.height=H+"px";
@@ -127,16 +161,16 @@
 
   function layout(){
     CX=W/2;
-    TOP_Y=H*0.44;                          // tree tip (star lands here)
-    BASE_Y=H*0.88;                         // ground line
-    HALF_BASE=Math.min(W*0.20,170);        // tree half-width at base
+    TOP_Y=H*0.44;
+    BASE_Y=H*0.88;
+    HALF_BASE=Math.min(W*0.20,170);
     star.x=CX; star.y=H*0.30;
 
     const gy=BASE_Y+Math.min(H*0.05,26);
     gifts=[
-      {x:CX,            y:gy,   w:78,h:60, body:'#c62b3c', lid:'#e03a4c'},
-      {x:CX-HALF_BASE*0.58, y:gy+6, w:46,h:38, body:'#2f6fdb', lid:'#4a86ea'},
-      {x:CX+HALF_BASE*0.62, y:gy+8, w:40,h:32, body:'#1f9d55', lid:'#3fb974'}
+      {x:CX,                  y:gy,   w:78,h:60, body:'#c62b3c', lid:'#e03a4c'},
+      {x:CX-HALF_BASE*0.58,   y:gy+6, w:46,h:38, body:'#2f6fdb', lid:'#4a86ea'},
+      {x:CX+HALF_BASE*0.62,   y:gy+8, w:40,h:32, body:'#1f9d55', lid:'#3fb974'}
     ];
 
     buildTree();
@@ -146,7 +180,7 @@
   /* ================= background stars ================= */
   let bgStars=[];
   function buildBackground(){
-    const n=reduced?40:90;
+    const n=reduced?40:(isMobile?50:90);
     bgStars=[];
     for(let i=0;i<n;i++) bgStars.push({
       x:Math.random()*W,y:Math.random()*H*0.75,
@@ -157,7 +191,7 @@
   /* ================= snow ================= */
   let snow=[];
   function buildSnow(){
-    const n=reduced?50:120;
+    const n=reduced?50:(isMobile?70:120);
     snow=[];
     for(let i=0;i<n;i++) snow.push({
       x:Math.random()*W,y:Math.random()*H,
@@ -169,7 +203,7 @@
   let lights=[],ornaments=[];
   function buildTree(){
     lights=[];
-    const N=60;
+    const N=isMobile?40:60;
     for(let i=0;i<N;i++){
       const fy=i/N;
       const hw=HALF_BASE*(0.28+0.72*(1-fy));
@@ -182,7 +216,7 @@
     lights.sort((a,b)=>a.fy-b.fy);
 
     ornaments=[];
-    for(let i=0;i<18;i++){
+    for(let i=0;i<(isMobile?12:18);i++){
       const fy=rand(.1,.95);
       const hw=HALF_BASE*(0.28+0.72*(1-fy));
       ornaments.push({
@@ -242,10 +276,27 @@
 
   /* ================= state machine ================= */
   let state="intro",riseProgress=0,riseStart=0,giftStart=0;
+  let variant="joke";
+
   function go(next){
     state=next;
     if(next==="rise")riseStart=now();
     if(next==="gift")giftStart=now();
+  }
+  function startVariant(v){
+    variant=v;
+    $("picker").classList.remove("on");
+    const funny=$("message").querySelector(".funny");
+    const btn=$("thanks");
+    if(v==="joke"){
+      funny.textContent="seu presente é dar o butico pra mim!";
+      funny.style.display="";
+      btn.textContent="Agradecer";
+    }else{
+      funny.style.display="none";
+      btn.textContent="Abrir presente 🎁";
+    }
+    $("intro").classList.add("on");
   }
   function startRise(){
     ensureAudio();go("rise");whoosh();
@@ -265,12 +316,26 @@
   }
   function startReveal(){
     go("reveal");
+    $("message").classList.remove("on");
+    if(variant==="joke"){
+      const tease=$("tease");
+      tease.classList.add("on");
+      setTimeout(()=>{
+        tease.classList.remove("on");
+        showVoucher();
+      },1500);
+    }else{
+      showVoucher();
+    }
+  }
+  function showVoucher(){
     $("reveal").classList.add("on");
     $("reveal").setAttribute("aria-hidden","false");
   }
   function closeReveal(){
     $("reveal").classList.remove("on");
     $("reveal").setAttribute("aria-hidden","true");
+    $("message").classList.add("on");
     go("message");
   }
 
@@ -281,7 +346,7 @@
       vy:-rand(H*1.1,H*1.45),color:pick(FW_COLORS),delay});
   }
   function explode(s){
-    const n=reduced?40:90;
+    const n=reduced?40:(isMobile?55:90);
     for(let i=0;i<n;i++){
       const a=rand(0,Math.PI*2),sp=rand(40,220);
       sparks.push({x:s.x,y:s.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
@@ -293,11 +358,14 @@
   let p0=null;
   addEventListener("pointerdown",e=>{p0={x:e.clientX,y:e.clientY};});
   addEventListener("pointerup",e=>{
+    if($("picker").classList.contains("on"))return;
     const moved=p0&&Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>14;
     if(moved)return;
     if(state==="intro")startRise();
     else if(state==="gift")startMessage();
   });
+  $("pick-joke").addEventListener("click",()=>startVariant("joke"));
+  $("pick-family").addEventListener("click",()=>startVariant("family"));
   $("thanks").addEventListener("click",startReveal);
   $("close").addEventListener("click",closeReveal);
   $("mute").addEventListener("click",()=>{
@@ -331,11 +399,9 @@
   }
 
   function drawGround(){
-    // snowbank
     const g=ctx.createLinearGradient(0,BASE_Y,0,H);
     g.addColorStop(0,"#123340");g.addColorStop(1,"#0a232e");
     ctx.fillStyle=g;ctx.fillRect(0,BASE_Y,W,H-BASE_Y);
-    // snow top line with bumps
     ctx.fillStyle="#eaf4ff";
     ctx.beginPath();
     ctx.moveTo(0,BASE_Y);
@@ -347,7 +413,6 @@
   }
 
   function drawTree(t,lit){
-    // warm glow when lit
     if(lit>0){
       ctx.save();ctx.globalCompositeOperation="lighter";
       const g=ctx.createRadialGradient(CX,TOP_Y+(BASE_Y-TOP_Y)*.5,10,CX,TOP_Y+(BASE_Y-TOP_Y)*.5,HALF_BASE*1.6);
@@ -357,11 +422,9 @@
       ctx.restore();
     }
 
-    // trunk
     ctx.fillStyle="#5a3a1e";
     ctx.fillRect(CX-12,BASE_Y,24,H*.06);
 
-    // base silhouette (solid cone so there are no gaps)
     const cone=ctx.createLinearGradient(CX-HALF_BASE,0,CX+HALF_BASE,0);
     cone.addColorStop(0,"#12462f");cone.addColorStop(.5,"#17613b");cone.addColorStop(1,"#0b3121");
     ctx.fillStyle=cone;
@@ -371,7 +434,6 @@
     ctx.quadraticCurveTo(CX+HALF_BASE*.62,TOP_Y+(BASE_Y-TOP_Y)*.55,CX+HALF_BASE,BASE_Y);
     ctx.closePath();ctx.fill();
 
-    // layered boughs (scalloped), bottom → top
     const layers=5;
     const lh=(BASE_Y-TOP_Y)/layers;
     for(let i=0;i<layers;i++){
@@ -381,7 +443,6 @@
       bough(CX,yt,yb,hw,(layers-1-i)/layers);
     }
 
-    // ornaments
     for(const o of ornaments){
       ctx.fillStyle=o.color;
       ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,6.283);ctx.fill();
@@ -389,7 +450,6 @@
       ctx.beginPath();ctx.arc(o.x-o.r*.3,o.y-o.r*.3,o.r*.28,0,6.283);ctx.fill();
     }
 
-    // fairy lights (cascade on as star rises)
     if(lit>0){
       ctx.save();ctx.globalCompositeOperation="lighter";
       for(let i=0;i<lights.length;i++){
@@ -400,7 +460,6 @@
         const y=lerp(TOP_Y,BASE_Y,L.fy);
         const tw=0.55+0.45*Math.sin(t*2.6+L.ph);
         ctx.globalAlpha=tw;ctx.fillStyle=L.color;
-        ctx.shadowColor=L.color;ctx.shadowBlur=9;
         ctx.beginPath();ctx.arc(x,y,2.4,0,6.283);ctx.fill();
       }
       ctx.restore();ctx.globalAlpha=1;
@@ -408,7 +467,6 @@
   }
 
   function bough(cx,yt,yb,hw,tone){
-    // body
     const g=ctx.createLinearGradient(cx-hw,0,cx+hw,0);
     g.addColorStop(0,"#1d6a44");
     g.addColorStop(.5,"#16603a");
@@ -418,7 +476,6 @@
     ctx.moveTo(cx-hw,yb);
     ctx.quadraticCurveTo(cx-hw*.6,yt+(yb-yt)*.45,cx,yt);
     ctx.quadraticCurveTo(cx+hw*.6,yt+(yb-yt)*.45,cx+hw,yb);
-    // scalloped bottom (bough tips hanging down)
     const seg=2*hw/6;
     for(let i=0;i<6;i++){
       const x1=cx+hw-i*seg;
@@ -426,7 +483,6 @@
     }
     ctx.closePath();ctx.fill();
 
-    // snow dusting on the tips
     ctx.strokeStyle="rgba(235,245,255,.65)";
     ctx.lineWidth=2;
     ctx.beginPath();
@@ -437,7 +493,6 @@
     ctx.moveTo(cx+hw,yb);
     ctx.quadraticCurveTo(cx+hw*.6,yt+(yb-yt)*.45,cx,yt);
     ctx.stroke();
-    // snow bumps along bottom scallop
     ctx.fillStyle="rgba(240,248,255,.5)";
     for(let i=0;i<6;i++){
       const x1=cx+hw-i*seg;
@@ -451,7 +506,7 @@
     const pulse=.92+.08*Math.sin(t*4.2);
     const R=r*pulse;
 
-    // light shafts (cross) behind the star
+    // light shafts (cross)
     ctx.save();
     ctx.globalCompositeOperation="lighter";
     ctx.translate(star.x,star.y);
@@ -478,14 +533,12 @@
     ctx.restore();
 
     // star body
-    ctx.shadowColor="#ffd66b";ctx.shadowBlur=26;
     starPath(star.x,star.y,R,R*.45,rot);
     const sg=ctx.createLinearGradient(star.x,star.y-R,star.x,star.y+R);
     sg.addColorStop(0,"#fff7d6");sg.addColorStop(1,"#ffc23e");
     ctx.fillStyle=sg;ctx.fill();
-    ctx.shadowBlur=0;
 
-    // cross glint on top
+    // cross glint
     ctx.save();
     ctx.globalCompositeOperation="lighter";
     ctx.strokeStyle="rgba(255,255,255,.9)";
@@ -509,19 +562,15 @@
       ctx.scale(k,k);
       ctx.translate(-g.x,-g.y);
 
-      // box
       const bg=ctx.createLinearGradient(g.x,g.y-h,g.x,g.y);
       bg.addColorStop(0,g.lid);bg.addColorStop(1,g.body);
       ctx.fillStyle=bg;
       roundRect(g.x-w/2,g.y-h,w,h,6);ctx.fill();
-      // lid
       ctx.fillStyle=g.lid;
       roundRect(g.x-w/2-5,g.y-h-10,w+10,14,5);ctx.fill();
-      // ribbons
       ctx.fillStyle="#ffd66b";
       ctx.fillRect(g.x-5,g.y-h-10,10,h+13);
       ctx.fillRect(g.x-w/2-5,g.y-h*.55,w+10,10);
-      // bow
       const bowY=g.y-h-10;
       ctx.beginPath();
       ctx.ellipse(g.x-14,bowY,13,7,-.4,0,6.283);
@@ -576,7 +625,7 @@
       ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.02,p.y-p.vy*.02);ctx.stroke();
     }
     ctx.restore();ctx.globalAlpha=1;
-    if(state==="message"&&Math.random()<dt*.9)launchFirework(0);
+    if(state==="message"&&Math.random()<dt*(isMobile?.5:.9))launchFirework(0);
   }
 
   function drawSnow(dt,t){
@@ -618,7 +667,6 @@
 
     const st=state;
 
-    // star motion
     if(st==="intro"){
       star.x=CX;
       star.y=H*.30+Math.sin(t*2.2)*4;
@@ -626,10 +674,9 @@
       const dur=2.0;
       const p=clamp((t-riseStart)/dur,0,1);
       riseProgress=easeInOut(p);
-      // spiral + arc up to the tree tip
       star.x=CX+Math.sin(riseProgress*Math.PI*4)*34*(1-riseProgress*.5);
       star.y=lerp(H*.30,TOP_Y,riseProgress)-Math.sin(riseProgress*Math.PI)*18;
-      if(Math.random()<.9){
+      if(Math.random()<(isMobile?.6:.9)){
         trail.push({x:star.x+rand(-5,5),y:star.y+rand(-5,5),
           vx:rand(-30,30),vy:rand(10,60),life:.8,r:rand(.9,2.4),
           color:pick(['#fff6c8','#ffd24a','#ffffff'])});
@@ -639,7 +686,6 @@
       star.x=CX;star.y=TOP_Y;riseProgress=1;
     }
 
-    // draw
     drawSky(t);
     drawTree(t,riseProgress);
     drawGround();
@@ -662,7 +708,7 @@
   /* ================= init ================= */
   resize();
   addEventListener("resize",resize);
-  $("intro").classList.add("on");
+  $("picker").classList.add("on");
   requestAnimationFrame(frame);
 })();
 </script>
